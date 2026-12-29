@@ -15,6 +15,7 @@ These came from using the app. Do not undo them while changing something else.
 - **Collisions sound like a small wooden toy.** Every ball has a note of its own, shapes give a soft low thump, louder with speed (`knock`, `strike`). At most a few at once, silence at rest. On by default, with a switch in Settings and a volume from 0 to 200 for every kind of sound (`LOUD` holds the defaults, chosen by ear: change them only when asked).
 - **A held ball really grows** (`b.hold` changes the radius that the physics uses) and pushes its neighbours aside. It ends with one short low pop (`cheer`), a recording chosen by ear after synthesised ones sounded artificial. Offer recordings to choose from rather than inventing another one.
 - **Group names are always visible,** along the rim. Task names are visible wherever they fit.
+- **The text of a task is edited in both places,** in the list and in its card on the field (tap the text, or tap the ball twice quickly). An emptied text comes back, it does not delete the task.
 - **No ceiling** at the top of the field.
 - **Top-level shapes have different colors.** A shape taken out of another one gets its own color.
 - **Yellow means only "today".** Do not use it for tasks in any other sense.
@@ -52,6 +53,7 @@ Never change storage keys (`task-map-*`), the address `https://taskmap.local/`, 
 ```
 python3 tests/gestures.py   # tapping, combining, pulling out
 python3 tests/calm.py       # a crowded map comes to rest
+python3 tests/edit.py       # the text of a task in its card on the field
 python3 tests/size.py       # the size slider: shapes grow, walls stay, nothing gets stuck
 python3 tests/sound.py      # collisions sound, not all at once (add a folder to get wav files)
 python3 tests/tour.py       # the whole tour, then replay over an existing map
