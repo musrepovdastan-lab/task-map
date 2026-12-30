@@ -11,6 +11,7 @@ MAP = "if(!localStorage.getItem('task-map-local'))localStorage.setItem('task-map
 MANY = "localStorage.setItem('task-map-daytold','1');localStorage.setItem('task-map-local',%s);localStorage.setItem('task-map-tour','1');" % json.dumps(json.dumps([dict(id=f"t{i}", t=f"t{i}", p="", o=i, d=0, s=1, due="", c=0) for i in range(14)]))
 # how long after the press the balls keep moving, in ms
 WATCH = """()=>{window.STILL=0;let t0=0,was='';const f=t=>{const on=document.querySelector('#dy.on');if(on){t0=t0||t;const now=[...document.querySelectorAll('.dq')].map(e=>{const r=e.getBoundingClientRect();return Math.round(r.x/3)}).join();if(now!==was){was=now;window.STILL=t-t0}}requestAnimationFrame(f)};requestAnimationFrame(f)}"""
+REC = '''()=>{window.LOG=[];window.RUN=1;const t0=performance.now();const f=()=>{const d=document.getElementById('dy').getBoundingClientRect(),B=[...document.querySelectorAll('.dq')].map(e=>e.getBoundingClientRect());LOG.push([performance.now()-t0,d.width,B.length?Math.min(...B.map(b=>b.x))-d.x:0,d.height,B.length]);if(window.RUN)requestAnimationFrame(f)};f();document.getElementById('db').click()}'''
 DOTS = "[...document.querySelectorAll('#di circle')].map(c=>c.getAttribute('fill')).reverse()"
 BALL = """()=>{const o={};for(const e of document.querySelectorAll('.dq')){const r=e.getBoundingClientRect();o[e.title]=[r.x+r.width/2,r.y+r.height/2,r.width/2]}return o}"""
 KEPT = "JSON.parse(localStorage.getItem('task-map-local')).filter(n=>n.q).sort((a,b)=>a.q-b.q).map(n=>n.t)"
@@ -50,13 +51,26 @@ if __name__ == "__main__":
             check(f"{w}: and back at the end", s.js("T.N.get('d').q") > s.js("Math.max(T.N.get('e').q,T.N.get('a').q)"))
             s.press("[data-a=close]"); s.wait(300)
             if not phone: s.press("#db"); s.wait(500)
-            check(f"{w}: closed, nothing is left of the row", s.g.locator("#dy.on").count() == 0 and s.g.locator(".dq").count() == 0 and s.g.locator("#dy").bounding_box()["width"] == 60)
+            check(f"{w}: closed, nothing is left of the row", s.g.locator("#dy.on").count() == 0 and s.g.locator(".dq").count() == 0 and s.g.locator("#dy").bounding_box()["width"] == s.g.locator("#dy").bounding_box()["height"])
             s.press("#db"); s.wait(700); s.press("#db"); s.wait(60); s.press("#db"); s.wait(1200); check(f"{w}: quick closing and opening", len(s.js(BALL)) == 3 and s.js(ORDER) == ["Bread", "Report", "Lamp"], s.js(ORDER))
             s.wait(500); s.g.reload(); s.wait(3500); check(f"{w}: the order survives a reload", s.js(DOTS) == ["var(--ink)", "#17a85a", "#9468ff"], s.js(DOTS))
             s.press("#db"); s.wait(800)
             for t in ("Bread", "Report", "Lamp"):
                 x, y, r = s.js(BALL)[t]; s.down(x, y); s.wait(1500); s.up(); s.wait(700)
             check(f"{w}: all done", "All done" in s.g.inner_text("#dt") and s.js("[...T.N.values()].filter(n=>n.d).length") == 5, s.g.inner_text("#dt"))
+            # opening and closing: one clock for everything, whatever the frame rate
+            s = Screen(b, phone, MANY if phone else MAP, wait=4000); c = s.g.context.new_cdp_session(s.g); times = []; high = s.g.locator("#dy").bounding_box()["height"]
+            for rate in (1, 6):
+                c.send("Emulation.setCPUThrottlingRate", {"rate": rate})
+                for k in range(4):
+                    s.js(REC); s.wait(900); s.js("window.RUN=0"); s.wait(60); L = s.js("LOG"); last = L[-1]; times.append(max([q[0] for q in L if abs(q[1] - last[1]) > 1], default=0))
+                    check(f"{w}, cpu/{rate}: the row and the button are equally high, the balls stay inside and leave with it", all(abs(q[3] - high) < .5 for q in L) and min(q[2] for q in L) >= -1 and (k % 2 == 0 or not last[4]), [q for q in L if q[2] < -1][:3])
+            check(f"{w}: it takes the same time on a slow computer", max(times) < 330 and max(times) - min(times) < 130, times); c.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+            s.press("#db"); s.wait(70); s.press("#db"); s.wait(50); s.press("#db"); s.wait(700); check(f"{w}: turned back halfway it still ends well", s.g.locator("#dy.on").count() == 1 and s.js("Math.min(...[...document.querySelectorAll('.dq:not(.in)')].map(e=>e.getBoundingClientRect().width))") > 48)
+            # the ball is under the finger from the first pixels
+            t = "t1" if phone else "Dishes"; x, y, _ = s.js(BALL)[t]; s.down(x, y); s.wait(60); lag = []
+            for k in range(1, 9): s.move(x + k * 6, y); s.wait(34); lag.append(round(x + k * 6 - s.js(BALL)[t][0], 1))
+            s.up(); check(f"{w}: a dragged ball does not lag", max(lag[3:]) < 3, lag); s.wait(300)
             # more balls than places
             s = Screen(b, phone, MANY, wait=4000); s.js(WATCH); s.press("#db"); s.wait(1200); fast = s.js("window.STILL")
             check(f"{w}: the row is out in under 0.4 s", 0 < fast < 400, fast)
