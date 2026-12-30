@@ -16,6 +16,7 @@ These came from using the app. Do not undo them while changing something else.
 - **A held ball really grows** (`b.hold` changes the radius that the physics uses) and pushes its neighbours aside. It ends with one short low pop (`cheer`), a recording chosen by ear after synthesised ones sounded artificial. Offer recordings to choose from rather than inventing another one.
 - **Group names are always visible,** along the rim. Task names are visible wherever they fit.
 - **The text of a task is edited in both places,** in the list and in its card on the field (tap the text, or tap the ball twice quickly). An emptied text comes back, it does not delete the task.
+- **Today lives in the round button in the corner** (`drawDay`, `openDay`). The button is a chain of small balls in the colors of their groups, as many as there are tasks and in their order; it opens into a slot where the same balls lie large. Dragging changes the order (`q`, only for today, never the order of the map), holding finishes, a tap finds the ball on the map.
 - **No ceiling** at the top of the field.
 - **Top-level shapes have different colors.** A shape taken out of another one gets its own color.
 - **Yellow means only "today".** Do not use it for tasks in any other sense.
@@ -40,6 +41,7 @@ Never change storage keys (`task-map-*`), the address `https://taskmap.local/`, 
 
 ## Things that have broken before
 
+- A class or an id that already existed (`.up`, `dl`) silently broke a new part of the page. `build.py` refuses equal ids; look for a class before using it.
 - Two functions with the same name in one script: the later one silently wins. `build.py` now refuses such a build.
 - After a touch the browser sends a click to whatever is under the finger by then, so a card that has just appeared was pressed by the same tap. The canvas cancels `touchend` for this reason.
 - Shapes wedged between others rocked for a long time. The first cure also made landings stiff, and the soft bounce matters more than perfect rest. So nothing changes for the first 0.7 s: only rocking that goes on on one spot fades (`calmDown`), then the shape sleeps (`nap`) until it is pushed, pulled or loses support. `tests/calm.py` counts the swings, `tests/gestures.py` guards the bounce.
@@ -54,6 +56,7 @@ Never change storage keys (`task-map-*`), the address `https://taskmap.local/`, 
 python3 tests/gestures.py   # tapping, combining, pulling out
 python3 tests/calm.py       # a crowded map comes to rest
 python3 tests/edit.py       # the text of a task in its card on the field
+python3 tests/today.py      # the button and the slot of today
 python3 tests/size.py       # the size slider: shapes grow, walls stay, nothing gets stuck
 python3 tests/sound.py      # collisions sound, not all at once (add a folder to get wav files)
 python3 tests/tour.py       # the whole tour, then replay over an existing map

@@ -10,7 +10,7 @@ rl=lambda p:subprocess.Popen(['node',str(ROOT/'tests/relay.cjs'),str(p)])
 R=[rl(7001),rl(7002)];time.sleep(1)
 U='http://localhost:8124/';INIT="window.TaskMapRelays=['ws://localhost:7001','ws://localhost:7002','ws://localhost:7999']"
 LS="JSON.parse(localStorage.getItem('task-map-local')||'[]').map(n=>[n.t,(JSON.parse(localStorage.getItem('task-map-local')).find(m=>m.id===n.p)||{}).t||'',n.d?1:0]).sort((a,b)=>a[0]<b[0]?-1:1)"
-RAW="JSON.stringify(JSON.parse(localStorage.getItem('task-map-local')||'[]').sort((a,b)=>a.id<b.id?-1:1))"
+RAW="JSON.stringify(JSON.parse(localStorage.getItem('task-map-local')||'[]').sort((a,b)=>a.id<b.id?-1:1).map(n=>Object.keys(n).sort().map(k=>[k,n[k]])))"  # every field, whatever their order
 def pg(b,w,h,url=U,ctx=None):
     c=ctx or b.new_context(viewport={'width':w,'height':h});c.add_init_script(INIT);g=c.new_page();g.on('pageerror',lambda e:print('ERR',e.stack[:500]));g.on('console',lambda m:print('C',m.text[:150]) if m.type=='error' and '7999' not in m.text and 'ERR_' not in m.text else 0);g.goto(url);g.wait_for_timeout(1800);return g
 def add(g,*t):
@@ -27,6 +27,11 @@ with sync_playwright() as p:
     P=pg(b,390,800,code);ok('hash hidden','sync' not in P.url);P.click('#lk-y');P.wait_for_timeout(2500);ok('phone got tasks',P.evaluate(LS)==A.evaluate(LS),P.evaluate(LS));ok('P synced',P.inner_text('#st')=='Synced',P.inner_text('#st'))
     add(P,'From phone');P.wait_for_timeout(2500);ok('live to laptop',A.evaluate(RAW)==P.evaluate(RAW),A.evaluate(LS))
     A.click('#sx');add(A,'From laptop');A.wait_for_timeout(2500);ok('live to phone','From laptop' in P.evaluate(RAW))
+    # the order of today travels too
+    Q="JSON.parse(localStorage.getItem('task-map-local')).filter(n=>n.q).sort((a,b)=>a.q-b.q).map(n=>n.t).join('|')"
+    for i in(0,1):A.locator('.row:not(.goal) textarea').nth(i).click();A.wait_for_timeout(150);A.click('.row.sel [data-a=day]')
+    A.click('#db');A.wait_for_timeout(900);A.locator('.dq').first.focus();A.keyboard.press('Alt+ArrowRight');A.wait_for_timeout(2500);A.click('#db')
+    ok('order of today',A.evaluate(Q).count('|')==1 and A.evaluate(Q)==P.evaluate(Q),(A.evaluate(Q),P.evaluate(Q)));A.wait_for_timeout(500)
     # delete + concurrent offline edits
     P.context.set_offline(True);[r.kill() for r in R];time.sleep(.5);A.wait_for_timeout(500);print('offline status',A.inner_text('#st'))
     add(P,'Offline phone');add(A,'Offline laptop')

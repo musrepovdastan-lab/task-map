@@ -23,6 +23,8 @@ html, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[
 assert n == 1, "font link not found"
 names = re.findall(r"^(?:async )?function (\w+)", html, re.M)
 assert len(names) == len(set(names)), f"functions defined twice: {sorted({n for n in names if names.count(n) > 1})}"
+ids = re.findall(r'\sid="([\w-]+)"', html.split("<script")[0])
+assert len(ids) == len(set(ids)), "two elements with one id: " + str({i for i in ids if ids.count(i) > 1})
 if shutil.which("node"):  # any other name declared twice would leave a dead page
     for code in re.findall(r"<script>(.*?)</script>", html, re.S):
         test = subprocess.run(["node", "--check", "-"], input=code.encode(), capture_output=True)
